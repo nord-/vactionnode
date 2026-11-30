@@ -35,11 +35,15 @@
             data-testid="day-header"
             :data-date="col.iso"
             :title="col.holidayName"
-            class="px-1 text-center align-top w-8"
+            class="p-0 text-center align-top"
             :class="[col.isWeekend || col.holidayName ? 'bg-base-300' : 'bg-base-100', { 'opacity-60': !col.inSelectedMonths }]"
           >
-            <div class="font-semibold leading-tight" :class="{ 'text-error': col.holidayName }">{{ col.day }}</div>
-            <div class="text-[10px] opacity-70 leading-tight">{{ col.weekdayLabel }}</div>
+            <!-- Fast bredd på ett inre block: en tabell som inte ryms krymper
+                 annars kolumnerna mot innehållet, så "1" blev smalare än "28". -->
+            <div class="w-8">
+              <div class="font-semibold leading-tight tabular-nums" :class="{ 'text-error': col.holidayName }">{{ col.day }}</div>
+              <div class="text-[10px] opacity-70 leading-tight">{{ col.weekdayLabel }}</div>
+            </div>
           </th>
         </tr>
       </thead>
