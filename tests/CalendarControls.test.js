@@ -14,12 +14,27 @@ function mountControls(extra = {}) {
 describe('CalendarControls', () => {
   afterEach(() => vi.useRealTimers());
 
-  it('klampar spannet till 3 månader när to ändras', async () => {
+  it('behåller spannet när månaden byts', async () => {
     const w = mountControls();
-    const to = w.findAllComponents(MonthField)[1];
-    await to.find('select').setValue('12');
-    const ev = w.emitted('update:range').at(-1)[0];
-    expect(ev).toEqual({ from: '2025-10', to: '2025-12' });
+    w.findComponent(MonthField).vm.$emit('update:modelValue', '2025-11');
+    expect(w.emitted('update:range').at(-1)[0]).toEqual({ from: '2025-11', to: '2026-01' });
+  });
+
+  it('visar hela intervallet på månadsknappen', () => {
+    const w = mountControls();
+    expect(w.findComponent(MonthField).props('until')).toBe('2025-08');
+  });
+
+  it('markerar valt spann', () => {
+    const w = mountControls({ toMonth: '2025-07' });
+    expect(w.find('[data-testid="span-2"]').classes()).toContain('btn-active');
+    expect(w.find('[data-testid="span-3"]').classes()).not.toContain('btn-active');
+  });
+
+  it('behåller från-månaden när spannet byts', async () => {
+    const w = mountControls();
+    await w.find('[data-testid="span-1"]').trigger('click');
+    expect(w.emitted('update:range').at(-1)[0]).toEqual({ from: '2025-06', to: '2025-06' });
   });
 
   it('emittar gruppfilter', async () => {
@@ -36,12 +51,12 @@ describe('CalendarControls', () => {
     expect(w.emitted('update:range').at(-1)[0]).toEqual({ from: '2025-05', to: '2025-07' });
   });
 
-  it('Idag hoppar tillbaka till innevarande månad med standardspannet', async () => {
+  it('Idag hoppar till innevarande månad och behåller spannet', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 10, 27));
-    const w = mountControls({ fromMonth: '2025-06', toMonth: '2025-08' });
+    const w = mountControls({ fromMonth: '2025-06', toMonth: '2025-06' });
     await w.find('[data-testid="today"]').trigger('click');
-    expect(w.emitted('update:range').at(-1)[0]).toEqual({ from: '2026-11', to: '2027-01' });
+    expect(w.emitted('update:range').at(-1)[0]).toEqual({ from: '2026-11', to: '2026-11' });
   });
 
   it('emittar add-vacation', async () => {

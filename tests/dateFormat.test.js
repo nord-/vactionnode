@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatDate, parseDate, monthNames, monthYearOrder } from '../src/lib/dateFormat.js';
+import { formatDate, parseDate, formatMonthRange } from '../src/lib/dateFormat.js';
 
 describe('formatDate', () => {
   it('följer språkets datumformat', () => {
@@ -63,23 +63,16 @@ describe('icke-gregorianska språk och egna tecken', () => {
   });
 });
 
-describe('monthNames', () => {
-  it('ger tolv månadsnamn på språket', () => {
-    const sv = monthNames('sv-SE');
-    expect(sv).toHaveLength(12);
-    expect(sv[0]).toBe('januari');
-    expect(sv[5]).toBe('juni');
-    expect(monthNames('en-US')[5]).toBe('June');
-  });
-});
-
-describe('monthYearOrder', () => {
-  it('ger månad före år på svenska och engelska', () => {
-    expect(monthYearOrder('sv-SE')).toEqual(['month', 'year']);
-    expect(monthYearOrder('en-US')).toEqual(['month', 'year']);
+describe('formatMonthRange', () => {
+  it('skriver ut en ensam månad med fullt namn', () => {
+    expect(formatMonthRange('2026-11', '2026-11', 'sv-SE')).toBe('november 2026');
   });
 
-  it('ger år före månad där språket skriver så', () => {
-    expect(monthYearOrder('ja-JP')).toEqual(['year', 'month']);
+  it('skriver ut ett intervall över årsskiftet i språkets format', () => {
+    expect(formatMonthRange('2026-11', '2027-01', 'sv-SE')).toBe('nov. 2026–jan. 2027');
+  });
+
+  it('skriver året en gång när intervallet ligger inom samma år', () => {
+    expect(formatMonthRange('2026-10', '2026-12', 'sv-SE')).toBe('okt.–dec. 2026');
   });
 });

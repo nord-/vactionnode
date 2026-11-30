@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isoWeekNumber, isoWeekYear, enumerateMonths, monthSpanCount, shiftMonthRange, generateColumns, weekAlignedRange } from '../src/lib/dates.js';
+import { isoWeekNumber, isoWeekYear, enumerateMonths, monthSpanCount, shiftMonthRange, monthRangeOfSpan, generateColumns, weekAlignedRange } from '../src/lib/dates.js';
 
 describe('isoWeekNumber', () => {
   it('2025-06-16 (måndag) är vecka 25', () => {
@@ -128,5 +128,14 @@ describe('shiftMonthRange', () => {
   });
   it('flyttar framåt över årsskiftet', () => {
     expect(shiftMonthRange({ from: '2026-11', to: '2026-12' }, 1)).toEqual({ from: '2026-12', to: '2027-01' });
+  });
+});
+
+describe('monthRangeOfSpan', () => {
+  it('ger ett intervall på en månad', () => {
+    expect(monthRangeOfSpan('2025-06', 1)).toEqual({ from: '2025-06', to: '2025-06' });
+  });
+  it('ger tre månader över årsskiftet', () => {
+    expect(monthRangeOfSpan('2026-11', 3)).toEqual({ from: '2026-11', to: '2027-01' });
   });
 });

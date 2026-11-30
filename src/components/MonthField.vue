@@ -1,67 +1,48 @@
 <template>
-  <div class="flex gap-1">
-    <template v-for="part in order" :key="part">
-      <select
-        v-if="part === 'month'"
-        class="select select-sm w-auto"
-        :aria-label="label ? `${label}, månad` : undefined"
-        :value="month"
-        @change="emitMonth($event.target.value, year)"
-      >
-        <option v-for="(name, i) in names" :key="i" :value="pad(i + 1)">{{ name }}</option>
-      </select>
-      <input
-        v-else
-        type="number"
-        min="1000"
-        max="9999"
-        class="input input-sm w-24"
-        :aria-label="label ? `${label}, år` : undefined"
-        :value="year"
-        @input="emitMonth(month, $event.target.value)"
-        @change="resetIncompleteYear($event.target)"
-      />
+  <VueDatePicker
+    :model-value="pickerValue"
+    :locale="pickerLocale"
+    month-picker
+    auto-apply
+    teleport
+    @update:model-value="onPick"
+  >
+    <template #trigger>
+      <button type="button" class="btn btn-sm join-item" aria-label="Välj månad" title="Välj månad">
+        {{ text }} <span class="mdi mdi-menu-down"></span>
+      </button>
     </template>
-  </div>
+  </VueDatePicker>
 </template>
 
 <script setup>
 import { computed } from 'vue';
-import { monthNames, monthYearOrder } from '../lib/dateFormat.js';
+import { VueDatePicker } from '@vuepic/vue-datepicker';
+import '@vuepic/vue-datepicker/dist/main.css';
+import { formatMonthRange } from '../lib/dateFormat.js';
+import { dateFnsLocale } from '../lib/dateFnsLocale.js';
 import { userLocale } from '../lib/locale.js';
 
-// Månadsväljare i användarens språk ("juni 2026") i stället för
-// <input type="month">, som följer webbläsarens visningsspråk.
+// Månadsväljare som en knapp ("november 2026") med datepickerns
+// månadsrutnät som popup. Appen ser 'YYYY-MM', biblioteket { month, year }
+// med nollbaserad månad.
 const props = defineProps({
   modelValue: { type: String, required: true },
+  // Sista månaden i intervallet; knappen visar då hela intervallet.
+  until: { type: String, default: '' },
   locale: { type: String, default: () => userLocale() },
-  // Fältets etikett; ger månadslistan och årsrutan var sitt tillgängligt namn.
-  label: { type: String, default: '' },
 });
 const emit = defineEmits(['update:modelValue']);
 
-const names = computed(() => monthNames(props.locale));
-const order = computed(() => monthYearOrder(props.locale));
-const year = computed(() => props.modelValue.slice(0, 4));
-const month = computed(() => props.modelValue.slice(5, 7));
+const pickerLocale = computed(() => dateFnsLocale(props.locale));
+const text = computed(() => formatMonthRange(props.modelValue, props.until || props.modelValue, props.locale));
+const pickerValue = computed(() => ({
+  year: Number(props.modelValue.slice(0, 4)),
+  month: Number(props.modelValue.slice(5, 7)) - 1,
+}));
 
-function pad(n) {
-  return String(n).padStart(2, '0');
-}
-
-function isFullYear(y) {
-  return /^\d{4}$/.test(String(y));
-}
-
-// Ett år som ännu inte är fyrsiffrigt (mitt i inmatningen) skickas inte vidare.
-function emitMonth(m, y) {
-  if (!isFullYear(y)) return;
-  emit('update:modelValue', `${y}-${m}`);
-}
-
-// Lämnas fältet med ett ofullständigt år visas året kalendern faktiskt
-// använder igen, i stället för t.ex. "202" medan kalendern visar 2026.
-function resetIncompleteYear(input) {
-  if (!isFullYear(input.value)) input.value = year.value;
+function onPick(value) {
+  if (!value) return;
+  emit('update:modelValue', `${value.year}-${String(value.month + 1).padStart(2, '0')}`);
 }
 </script>

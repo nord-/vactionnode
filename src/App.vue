@@ -120,7 +120,7 @@ import config from './config.js';
 import { createApiClient } from './lib/apiClient.js';
 import { createDataStore } from './lib/dataStore.js';
 import { createStore } from './composables/useStore.js';
-import { defaultRange, monthRangeToDates } from './composables/useDefaultRange.js';
+import { initialRange, saveRange, monthRangeToDates } from './composables/useDefaultRange.js';
 import {
   login, logout, currentUser, changePassword, loginOptions, ssoErrorMessage, splitSsoError,
 } from './lib/auth.js';
@@ -193,7 +193,8 @@ function closeMenu() {
   document.activeElement?.blur();
 }
 
-const range = ref(defaultRange(new Date()));
+const range = ref(initialRange(new Date()));
+watch(range, saveRange);
 const groupFilterId = ref('all');
 
 const modalOpen = ref(false);

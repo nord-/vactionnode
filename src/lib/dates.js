@@ -47,6 +47,11 @@ export function shiftMonthRange({ from, to }, delta) {
   return { from: formatMonth(monthIndex(from) + delta), to: formatMonth(monthIndex(to) + delta) };
 }
 
+// Intervallet som börjar på fromMonth och omfattar span månader.
+export function monthRangeOfSpan(fromMonth, span) {
+  return { from: fromMonth, to: formatMonth(monthIndex(fromMonth) + span - 1) };
+}
+
 export function enumerateMonths(fromMonth, toMonth) {
   const result = [];
   for (let i = monthIndex(fromMonth); i <= monthIndex(toMonth); i++) {

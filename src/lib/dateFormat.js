@@ -89,16 +89,16 @@ export function parseDate(text, locale) {
   return date ? toIso(Number(year), Number(month), Number(day)) : null;
 }
 
-// Månadernas namn på språket, januari först.
-export function monthNames(locale) {
-  const format = new Intl.DateTimeFormat(locale, { ...BASE, month: 'long' });
-  return Array.from({ length: 12 }, (_, i) => format.format(new Date(Date.UTC(2026, i, 1))));
-}
-
-// Om språket skriver månaden före året ("juni 2026") eller efter ("2026年6月").
-export function monthYearOrder(locale) {
-  return new Intl.DateTimeFormat(locale, { ...BASE, year: 'numeric', month: 'long' })
-    .formatToParts(new Date(Date.UTC(2026, 5, 1)))
-    .map((p) => p.type)
-    .filter((t) => t === 'year' || t === 'month');
+// Månadsintervallet i språkets format: "november 2026" för en enda månad,
+// annars språkets eget intervallformat, t.ex. "nov. 2026–jan. 2027".
+export function formatMonthRange(fromMonth, toMonth, locale) {
+  const toDate = (monthKey) => {
+    const [year, month] = monthKey.split('-').map(Number);
+    return new Date(Date.UTC(year, month - 1, 1));
+  };
+  if (fromMonth === toMonth) {
+    return new Intl.DateTimeFormat(locale, { ...BASE, year: 'numeric', month: 'long' }).format(toDate(fromMonth));
+  }
+  return new Intl.DateTimeFormat(locale, { ...BASE, year: 'numeric', month: 'short' })
+    .formatRange(toDate(fromMonth), toDate(toMonth));
 }
