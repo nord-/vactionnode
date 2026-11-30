@@ -119,7 +119,7 @@ här projektet, inte Vites — `publicDir: false` i `vite.config.js` ser till at
 
 ## Deploy
 
-Deploy sker till en Synology Web Station-portal via rsync:
+Deploy sker till en Synology Web Station-portal med tar över ssh:
 
 ```bash
 npm run deploy
@@ -127,11 +127,14 @@ npm run deploy
 
 Detta kör `scripts/deploy.sh`, som bygger, synkar `dist/` till portalens
 `public/` (utan att röra `public/api/`), synkar `app/` separat och synkar
-`public/api/` (front controllern `index.php` och `.htaccess`) för sig. `db/`
-och `config.php` deployas manuellt vid installationen — se skriptet för
-detaljer.
-`rsync` krävs på maskinen som deployar; skriptet avbryter med ett tydligt fel
-om det saknas.
+`public/api/` (front controllern `index.php` och `.htaccess`) för sig. Efter
+varje katalog tas filer bort som bara finns på NAS:en, t.ex. gamla hashade
+filer under `assets/`, och skriptet listar vad det tar bort. Sist kontrolleras
+att produktionens `index.html` pekar på det nya bygget och att `/api/bootstrap`
+svarar 401. `db/` och `config.php` deployas manuellt vid installationen — se
+skriptet för detaljer.
+Maskinen som deployar behöver `bash`, `tar`, `ssh` och `curl` (Git Bash
+räcker). `NAS` och `SITE` kan sättas som miljövariabler.
 
 **Nya tabeller:** skriptet rör aldrig databasen. När en version lägger till en
 tabell — som `holidays` för helgdagarna — måste `db/schema.sql` köras mot

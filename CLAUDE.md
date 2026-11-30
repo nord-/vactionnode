@@ -34,7 +34,9 @@ Frontend, körs direkt på värden med Node/npm:
   watch-läge och avslutas aldrig)
 - `npx vitest run path/to/file.test.js` — kör ett enskilt testfil
 - `npx vitest -t "test name"` — kör ett enskilt test via namn
-- `npm run deploy` — kör `scripts/deploy.sh`, bygger och rsyncar till NAS:en
+- `npm run deploy` — kör `scripts/deploy.sh`: bygger, skickar med tar över ssh
+  till NAS:en, tar bort filer som inte längre finns lokalt och verifierar
+  produktionen. Använd alltid skriptet, deploya inte för hand.
 
 Backend, körs i Docker-containern:
 
