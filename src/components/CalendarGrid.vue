@@ -166,13 +166,17 @@ function isVacation(personId, iso) {
 }
 
 function cellClass(personId, col) {
-  if (isVacation(personId, col.iso)) {
-    // En semesterdag på en helg- eller röd dag tonas ned, så att bakgrunden syns igenom.
-    const color = col.isWeekend || col.holidayName ? 'bg-success/40' : 'bg-success';
-    return props.canAddFor(personId) ? `${color} cursor-pointer` : color;
+  const offDay = col.isWeekend || col.holidayName;
+  const vacation = isVacation(personId, col.iso);
+  // En semester som sträcker sig över en helg- eller röd dag färgar inte den dagen:
+  // den ser ut som vilken ledig dag som helst (#15).
+  if (vacation && !offDay) {
+    return props.canAddFor(personId) ? 'bg-success cursor-pointer' : 'bg-success';
   }
-  const classes = [col.isWeekend || col.holidayName ? 'bg-base-300' : ''];
-  if (props.canAddFor(personId)) classes.push('cursor-pointer hover:bg-primary/20');
+  const classes = [offDay ? 'bg-base-300' : ''];
+  // Ett klick på en semestercell öppnar redigeringen, så den får bara pekaren och inte
+  // hovertonen som markerar att man lägger till en ny semester.
+  if (props.canAddFor(personId)) classes.push(vacation ? 'cursor-pointer' : 'cursor-pointer hover:bg-primary/20');
   return classes;
 }
 
