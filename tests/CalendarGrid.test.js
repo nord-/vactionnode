@@ -124,23 +124,38 @@ describe('CalendarGrid', () => {
       expect(h.find('.text-error').exists()).toBe(true);
     });
 
-    it('tonar ned en semesterdag som infaller på en helgdag eller en helg', () => {
+    it('färgar inte helg- och helgdagar som en semester sträcker sig över (#15)', () => {
       const w = mountGrid({
         fromMonth: '2027-06',
         toMonth: '2027-06',
         holidays,
         vacations: [{ id: 'v2', personId: 'p1', start: '2027-06-24', end: '2027-06-28' }],
       });
-      expect(cellOf(w, '2027-06-24').classes()).toContain('bg-success');
-      expect(cellOf(w, '2027-06-24').classes()).not.toContain('bg-success/40');
-      expect(cellOf(w, '2027-06-25').classes()).toContain('bg-success/40');
-      expect(cellOf(w, '2027-06-25').classes()).not.toContain('bg-success');
-      expect(cellOf(w, '2027-06-25').attributes('data-vacation')).toBe('true');
-      // Lördag och söndag är inga helgdagar i tabellen men tonas ned på samma sätt.
-      expect(cellOf(w, '2027-06-26').classes()).toContain('bg-success/40');
-      expect(cellOf(w, '2027-06-27').classes()).toContain('bg-success/40');
-      expect(cellOf(w, '2027-06-28').classes()).toContain('bg-success');
-      expect(cellOf(w, '2027-06-28').classes()).not.toContain('bg-success/40');
+      // 24 juni vardag, 25 juni helgdag, 26-27 juni helg, 28 juni vardag.
+      for (const iso of ['2027-06-24', '2027-06-28']) {
+        expect(cellOf(w, iso).classes()).toContain('bg-success');
+        expect(cellOf(w, iso).classes()).not.toContain('bg-base-300');
+      }
+      for (const iso of ['2027-06-25', '2027-06-26', '2027-06-27']) {
+        expect(cellOf(w, iso).classes()).toContain('bg-base-300');
+        expect(cellOf(w, iso).classes()).not.toContain('bg-success');
+        expect(cellOf(w, iso).classes()).not.toContain('bg-success/40');
+        // Dagen är fortfarande en semestercell, den färgas bara inte.
+        expect(cellOf(w, iso).attributes('data-vacation')).toBe('true');
+      }
+    });
+    it('ger en semestercell på en ledig dag pekaren men inte hovertonen för att lägga till (#15)', () => {
+      const w = mountGrid({
+        fromMonth: '2027-06',
+        toMonth: '2027-06',
+        holidays,
+        canAddFor: () => true,
+        vacations: [{ id: 'v2', personId: 'p1', start: '2027-06-24', end: '2027-06-28' }],
+      });
+      expect(cellOf(w, '2027-06-26').classes()).toContain('cursor-pointer');
+      expect(cellOf(w, '2027-06-26').classes()).not.toContain('hover:bg-primary/20');
+      // En tom ledig dag behåller hovertonen.
+      expect(cellOf(w, '2027-06-12').classes()).toContain('hover:bg-primary/20');
     });
   });
 });
