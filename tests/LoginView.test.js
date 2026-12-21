@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { mount } from '@vue/test-utils';
 import LoginView from '../src/components/LoginView.vue';
 
@@ -20,6 +20,32 @@ describe('LoginView', () => {
     const wrapper = mount(LoginView, { props: { microsoft: true } });
 
     expect(wrapper.find('[data-testid="microsoft"]').attributes('href')).toBe('/api/session/sso');
+  });
+
+  describe('Microsoft-länken och utdragets hash', () => {
+    afterEach(() => {
+      sessionStorage.clear();
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    });
+
+    it('sparar utdragets hash när länken klickas', async () => {
+      const hash = '#/utdrag?from=2026-12-20&to=2027-01-06&group=all';
+      window.history.replaceState(null, '', window.location.pathname + hash);
+      const wrapper = mount(LoginView, { props: { microsoft: true } });
+
+      await wrapper.find('[data-testid="microsoft"]').trigger('click');
+
+      expect(sessionStorage.getItem('ssoReturnHash')).toBe(hash);
+    });
+
+    it('sparar ingenting utanför utdraget', async () => {
+      window.history.replaceState(null, '', window.location.pathname + '#/admin');
+      const wrapper = mount(LoginView, { props: { microsoft: true } });
+
+      await wrapper.find('[data-testid="microsoft"]').trigger('click');
+
+      expect(sessionStorage.getItem('ssoReturnHash')).toBeNull();
+    });
   });
 
   it('visar ingen Microsoft-knapp när inloggningen är avstängd', () => {

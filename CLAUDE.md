@@ -92,6 +92,10 @@ en katalog för statiska Vite-tillgångar.
   `src/lib/dates.js`): från måndagen på eller före första månaden till
   söndagen på eller efter sista. Utfyllnadsdagarna är nedtonade och saknar
   månadsrubrik, och semestrar hämtas för hela det utfyllda intervallet.
+- **Utdrag för utskrift** (`#/utdrag`, `src/components/ExcerptView.vue`,
+  `src/lib/excerpt.js`) är ett uttalat undantag från hela månader och
+  ISO-veckoutfyllnad: exakt `from`–`to`, högst 92 dagar inklusive. Intervallet
+  sparas inte (`calendarRange` rörs aldrig) och gäller bara utdragsfliken.
 - Personer grupperas under grupp-header-rader. Personer utan `groupId` hamnar i en
   **syntetisk "Ogrupperade"-grupp** som alltid visas sist.
 - Helger (lör/sön) får egen bakgrundsfärg på hela kolumnen.

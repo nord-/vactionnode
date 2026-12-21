@@ -159,3 +159,29 @@ describe('CalendarGrid', () => {
     });
   });
 });
+
+describe('CalendarGrid med exakt intervall', () => {
+  const exact = () => mount(CalendarGrid, {
+    props: { groups, persons, vacations: [], fromDate: '2026-12-31', toDate: '2027-01-06' },
+  });
+  it('börjar och slutar på valda datum utan nedtonade kolumner', () => {
+    const headers = exact().findAll('[data-testid="day-header"]');
+    expect(headers).toHaveLength(7);
+    expect(headers[0].attributes('data-date')).toBe('2026-12-31');
+    expect(headers.at(-1).attributes('data-date')).toBe('2027-01-06');
+    expect(headers.some((h) => h.classes().includes('opacity-60'))).toBe(false);
+  });
+  it('förkortar en månad med färre än 4 kolumner och lägger fulla namnet som title', () => {
+    const months = exact().findAll('[data-testid="month-header"]');
+    expect(months[0].text()).toBe('DEC');
+    expect(months[0].attributes('title')).toBe('DECEMBER 2026');
+    expect(months[1].text()).toBe('JANUARI 2027');
+  });
+  it('har inga klickbara celler utan canAddFor', () => {
+    expect(exact().find('td.cursor-pointer').exists()).toBe(false);
+  });
+});
+it('huvudkalenderns månadsrubriker är oförändrade', () => {
+  const months = mountGrid().findAll('[data-testid="month-header"]');
+  expect(months.map((m) => m.text())).toEqual(['', 'JUNI 2025', '']);
+});

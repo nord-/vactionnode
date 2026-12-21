@@ -64,4 +64,10 @@ describe('CalendarControls', () => {
     await w.find('[data-testid="add-vacation"]').trigger('click');
     expect(w.emitted('add-vacation')).toBeTruthy();
   });
+
+  it('knappen Utdrag… skickar open-excerpt', async () => {
+    const w = mountControls();
+    await w.find('[data-testid="open-excerpt"]').trigger('click');
+    expect(w.emitted('open-excerpt')).toHaveLength(1);
+  });
 });

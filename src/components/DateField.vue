@@ -29,6 +29,7 @@ import '@vuepic/vue-datepicker/dist/main.css';
 import { formatDate, parseDate } from '../lib/dateFormat.js';
 import { dateFnsLocale } from '../lib/dateFnsLocale.js';
 import { userLocale } from '../lib/locale.js';
+import { toIso, fromIso } from '../lib/dates.js';
 
 // data-testid m.fl. hamnar på omslaget; textfältet nås via omslaget.
 defineOptions({ inheritAttrs: false });
@@ -46,17 +47,6 @@ const emit = defineEmits(['update:modelValue']);
 // Popupens månadsnamn och veckodagar följer användarens språk via date-fns;
 // textfältet formateras och tolkas med Intl, samma som resten av appen.
 const pickerLocale = computed(() => dateFnsLocale(props.locale));
-
-function toIso(date) {
-  const pad = (n) => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-}
-
-// Lokal midnatt, så att datumet inte glider en dag i någon tidszon.
-function fromIso(iso) {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
 
 // Biblioteket får ett Date (eller null), appen ser ISO-strängar (eller '').
 // model-type="yyyy-MM-dd" går inte att använda: i v14 ignoreras model-type

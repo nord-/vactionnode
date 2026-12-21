@@ -2,6 +2,17 @@
   <!-- Steg 1: inloggning -->
   <LoginView v-if="!user" :error="loginError" :microsoft="microsoftLogin" @submit="onLogin" />
 
+  <!-- Utdrag för utskrift: egen flik utan sidhuvud och meny -->
+  <ExcerptView
+    v-else-if="excerptRoute"
+    :excerpt="excerpt"
+    :groups="store.groups.value"
+    :persons="store.persons.value"
+    :vacations="store.vacations.value"
+    :holidays="store.holidays.value"
+    :error="store.error.value"
+  />
+
   <!-- Steg 2: huvudvy -->
   <div v-else class="p-4 max-w-full min-h-screen bg-base-200">
     <div class="flex items-center justify-between mb-4">
@@ -77,6 +88,7 @@
             @update:range="range = $event"
             @update:groupFilter="groupFilterId = $event"
             @add-vacation="openNewVacation"
+            @open-excerpt="excerptOpen = true"
           />
 
           <CalendarGrid
@@ -102,6 +114,13 @@
         :error="vacationError"
         @save="onSaveVacation"
         @delete="onDeleteVacation"
+      />
+
+      <ExcerptDialog
+        v-model="excerptOpen"
+        :groups="store.groups.value"
+        :prefill="excerptPrefill(range, groupFilterId)"
+        @open="openExcerpt"
       />
     </template>
 
@@ -132,6 +151,10 @@ import HolidayAdmin from './components/HolidayAdmin.vue';
 import CalendarControls from './components/CalendarControls.vue';
 import CalendarGrid from './components/CalendarGrid.vue';
 import VacationModal from './components/VacationModal.vue';
+import ExcerptView from './components/ExcerptView.vue';
+import ExcerptDialog from './components/ExcerptDialog.vue';
+import { EXCERPT_PATH, parseExcerptRoute, excerptHash, excerptPrefill } from './lib/excerpt.js';
+import { takeRememberedHash } from './lib/ssoReturn.js';
 
 // Delas mellan onUnauthorized och onLogout: båda måste rensa exakt samma
 // tillstånd. Med bara den ena rensad beskrev isAdmin/myName fortfarande
@@ -184,10 +207,23 @@ const loginError = ref(null);          // sträng, inte boolean
 const isAdmin = computed(() => store.me.value?.isAdmin === true);
 const myName = computed(() => store.me.value?.name ?? '');
 
+// Tillbaka från Microsoft-inloggningen hamnar vi på '/' utan hash: lägg
+// tillbaka utdragets hash innan rutten läses. replaceState ger ingen ny
+// historikpost och inget hashchange.
+const savedHash = takeRememberedHash();
+if (savedHash && (window.location.hash === '' || window.location.hash === '#/')) {
+  window.history.replaceState(null, '', window.location.pathname + window.location.search + savedHash);
+}
+
 // Adminsidan visas bara för administratörer; en vanlig användare som når
 // #/admin får kalendern. Servern nekar ändå alla adminanrop med 403.
 const route = useHashRoute();
 const page = computed(() => (route.value === '/admin' && isAdmin.value ? 'admin' : 'calendar'));
+
+// Utdraget (#/utdrag?from=…) är en egen flik utan meny. Sökvägen jämförs utan
+// frågedelen; en ogiltig period ger excerpt === null men fortfarande utdragsvyn.
+const excerptRoute = computed(() => route.value.split('?')[0] === EXCERPT_PATH);
+const excerpt = computed(() => (excerptRoute.value ? parseExcerptRoute(route.value) : null));
 
 function closeMenu() {
   document.activeElement?.blur();
@@ -220,9 +256,28 @@ const editingName = computed(() => {
   return owner?.name ?? myName.value;
 });
 
-function reload() {
+// Utdraget hämtar exakt sitt intervall, inte kalenderns utfyllda månader.
+async function reload() {
+  if (excerptRoute.value) {
+    if (!excerpt.value) return;
+    return store.refresh(excerpt.value.from, excerpt.value.to);
+  }
   const { from, to } = monthRangeToDates(range.value);
   return store.refresh(from, to);
+}
+
+// Ändrad hash i samma flik (annat utdrag, eller till/från kalendern) hämtar om.
+watch([excerptRoute, excerpt], () => {
+  if (user.value) reload();
+});
+
+const excerptOpen = ref(false);
+
+// Egen flik: kalenderns vy och sparade intervall påverkas inte. noopener
+// hindrar den nya fliken från att nå den här.
+function openExcerpt(e) {
+  const url = window.location.pathname + window.location.search + excerptHash(e);
+  window.open(url, '_blank', 'noopener');
 }
 
 const microsoftLogin = ref(false);
