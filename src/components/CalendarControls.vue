@@ -55,7 +55,10 @@
         {{ n }} mån
       </button>
     </div>
-    <button data-testid="add-vacation" class="btn btn-primary btn-sm ml-auto" @click="$emit('add-vacation')">
+    <button data-testid="open-excerpt" class="btn btn-sm ml-auto" @click="$emit('open-excerpt')">
+      <span class="mdi mdi-printer"></span> Utdrag…
+    </button>
+    <button data-testid="add-vacation" class="btn btn-primary btn-sm" @click="$emit('add-vacation')">
       <span class="mdi mdi-plus"></span> Lägg till semester
     </button>
   </div>
@@ -76,7 +79,7 @@ const props = defineProps({
   groupFilterId: { type: [String, null], default: 'all' },
 });
 
-const emit = defineEmits(['update:range', 'update:groupFilter', 'add-vacation']);
+const emit = defineEmits(['update:range', 'update:groupFilter', 'add-vacation', 'open-excerpt']);
 
 // Spannet läses ur intervallet, så inget eget tillstånd behövs.
 const span = computed(() => monthSpanCount(props.fromMonth, props.toMonth));

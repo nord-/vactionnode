@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { isoWeekNumber, isoWeekYear, enumerateMonths, monthSpanCount, shiftMonthRange, monthRangeOfSpan, generateColumns, weekAlignedRange } from '../src/lib/dates.js';
+import { isoWeekNumber, isoWeekYear, enumerateMonths, monthSpanCount, shiftMonthRange, monthRangeOfSpan, generateColumns, generateDayColumns, weekAlignedRange } from '../src/lib/dates.js';
 
 describe('isoWeekNumber', () => {
   it('2025-06-16 (måndag) är vecka 25', () => {
@@ -86,6 +86,31 @@ describe('generateColumns', () => {
     const dec29 = cols.find((c) => c.iso === '2025-12-29');
     expect(dec29.isoWeek).toBe(1);
     expect(dec29.isoWeekYear).toBe(2026);
+  });
+});
+
+describe('generateDayColumns', () => {
+  it('börjar och slutar exakt på datumen, utan utfyllnad', () => {
+    const cols = generateDayColumns('2026-12-20', '2027-01-06');
+    expect(cols).toHaveLength(18);
+    expect(cols[0].iso).toBe('2026-12-20');
+    expect(cols[0].weekdayLabel).toBe('Sö');
+    expect(cols.at(-1).iso).toBe('2027-01-06');
+    expect(cols.every((c) => c.inSelectedMonths)).toBe(true);
+  });
+  it('ger rätt ISO-vecka över årsskiftet 2026/2027', () => {
+    const cols = generateDayColumns('2026-12-31', '2027-01-04');
+    expect(cols.map((c) => c.isoWeek)).toEqual([53, 53, 53, 53, 1]);
+    expect(cols[0].isoWeekYear).toBe(2026);
+    expect(cols[4].isoWeekYear).toBe(2027);
+  });
+  it('ger en kolumn för en enda dag', () => {
+    expect(generateDayColumns('2026-06-01', '2026-06-01')).toHaveLength(1);
+  });
+  it('ger förkortat månadsnamn', () => {
+    const [col] = generateDayColumns('2026-12-31', '2026-12-31');
+    expect(col.monthShort).toBe('DEC');
+    expect(col.monthLabel).toBe('DECEMBER 2026');
   });
 });
 

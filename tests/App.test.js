@@ -1,7 +1,14 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { mount, flushPromises } from '@vue/test-utils';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { mount, flushPromises, enableAutoUnmount } from '@vue/test-utils';
 import App from '../src/App.vue';
+import ExcerptView from '../src/components/ExcerptView.vue';
+import ExcerptDialog from '../src/components/ExcerptDialog.vue';
 import { typeDate } from './helpers/dateField.js';
+
+// Varje monterad App har en hashchange-lyssnare och en route-watch som hämtar
+// och skriver ut; utan avmontering skulle läckta instanser reagera på nästa
+// tests hash.
+enableAutoUnmount(afterEach);
 
 function jsonResponse(body, status = 200) {
   return {
@@ -304,6 +311,139 @@ describe('App – meny och sidor', () => {
 
     expect(wrapper.find('[data-testid="menu-logout"]').exists()).toBe(false);
     expect(wrapper.find('input[type="email"]').exists()).toBe(true);
+  });
+});
+
+describe('App – utdrag', () => {
+  const me = { id: 'p1', name: 'Anna', email: 'anna@example.com', groupId: null, isAdmin: false };
+
+  beforeEach(() => {
+    vi.spyOn(window, 'print').mockImplementation(() => {});
+    vi.spyOn(window, 'open').mockImplementation(() => null);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    localStorage.clear();
+    sessionStorage.clear();
+    // replaceState skickar inget hashchange, så ingen kvarlevande lyssnare
+    // reagerar på återställningen, oavsett i vilken ordning hooks körs.
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  });
+
+  // Inloggad (eller inte) med tomma listor; returnerar fetch-mocken så att
+  // testet kan se vilka anrop som gjorts.
+  function stubApi({ loggedIn = true } = {}) {
+    let authenticated = loggedIn;
+    const fetchMock = vi.fn(async (url, options = {}) => {
+      const method = options.method ?? 'GET';
+      if (url.includes('/api/session/options')) return jsonResponse({ microsoft: false });
+      if (url.includes('/api/session') && method === 'POST') {
+        authenticated = true;
+        return jsonResponse(me);
+      }
+      if (url.includes('/api/session')) {
+        return authenticated
+          ? jsonResponse(me)
+          : jsonResponse({ error: { code: 'unauthenticated', message: 'Logga in.' } }, 401);
+      }
+      if (url.includes('/api/bootstrap')) {
+        return jsonResponse({ me, groups: [], persons: [me], vacations: [] });
+      }
+      return jsonResponse({}, 200);
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    return fetchMock;
+  }
+
+  async function mountApp() {
+    const wrapper = mount(App);
+    await flushPromises();
+    return wrapper;
+  }
+
+  function bootstrapCalls(fetchMock) {
+    return fetchMock.mock.calls.filter(([url]) => url.includes('/api/bootstrap'));
+  }
+
+  it('visar utdraget utan meny, hämtar exakt intervall och skriver inte ut själv', async () => {
+    window.location.hash = '#/utdrag?from=2026-12-20&to=2027-01-06&group=all';
+    const fetchMock = stubApi();
+
+    const wrapper = await mountApp();
+
+    expect(fetchMock.mock.calls.some(([url]) => url.includes('/api/bootstrap?from=2026-12-20&to=2027-01-06'))).toBe(true);
+    expect(wrapper.findComponent(ExcerptView).exists()).toBe(true);
+    expect(wrapper.find('[aria-label="Meny"]').exists()).toBe(false);
+    expect(window.print).not.toHaveBeenCalled();
+  });
+
+  it('utloggad: inloggningsvyn först, sedan utdraget', async () => {
+    window.location.hash = '#/utdrag?from=2026-12-20&to=2027-01-06&group=all';
+    stubApi({ loggedIn: false });
+
+    const wrapper = await mountApp();
+
+    expect(wrapper.find('[data-testid="email"]').exists()).toBe(true);
+    expect(wrapper.findComponent(ExcerptView).exists()).toBe(false);
+    expect(window.print).not.toHaveBeenCalled();
+
+    await wrapper.find('[data-testid="email"]').setValue('anna@example.com');
+    await wrapper.find('[data-testid="password"]').setValue('hemligt123');
+    await wrapper.find('form').trigger('submit');
+    await flushPromises();
+
+    expect(wrapper.findComponent(ExcerptView).exists()).toBe(true);
+    expect(window.print).not.toHaveBeenCalled();
+  });
+
+  it('ogiltig URL hämtar inget och skriver inte ut', async () => {
+    window.location.hash = '#/utdrag?from=2026-02-30&to=2026-03-02';
+    const fetchMock = stubApi();
+
+    const wrapper = await mountApp();
+
+    expect(bootstrapCalls(fetchMock)).toHaveLength(0);
+    expect(wrapper.text()).toContain('Ogiltig period för utdrag.');
+    expect(window.print).not.toHaveBeenCalled();
+  });
+
+  it('Öppna utdrag öppnar ny flik med rätt URL', async () => {
+    window.location.hash = '#/';
+    stubApi();
+
+    const wrapper = await mountApp();
+    await wrapper.find('[data-testid="open-excerpt"]').trigger('click');
+    await wrapper.find('[data-testid="excerpt-open"]').trigger('click');
+
+    expect(window.open).toHaveBeenCalledTimes(1);
+    expect(window.open).toHaveBeenCalledWith(
+      expect.stringMatching(/#\/utdrag\?from=\d{4}-\d{2}-01&to=\d{4}-\d{2}-\d{2}&group=all$/),
+      '_blank',
+      'noopener',
+    );
+    expect(wrapper.findComponent(ExcerptDialog).props('modelValue')).toBe(false);
+  });
+
+  it('sparar inte kalenderns intervall i utdragsfliken', async () => {
+    window.location.hash = '#/utdrag?from=2026-12-20&to=2027-01-06&group=all';
+    stubApi();
+
+    await mountApp();
+
+    expect(localStorage.getItem('calendarRange')).toBeNull();
+  });
+
+  it('tillbaka från Microsoft: sparad hash ger utdraget', async () => {
+    sessionStorage.setItem('ssoReturnHash', '#/utdrag?from=2026-12-20&to=2027-01-06&group=all');
+    const fetchMock = stubApi();
+
+    const wrapper = await mountApp();
+
+    expect(fetchMock.mock.calls.some(([url]) => url.includes('/api/bootstrap?from=2026-12-20&to=2027-01-06'))).toBe(true);
+    expect(wrapper.findComponent(ExcerptView).exists()).toBe(true);
+    expect(sessionStorage.getItem('ssoReturnHash')).toBeNull();
   });
 });
 

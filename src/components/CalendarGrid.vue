@@ -9,6 +9,8 @@
             v-for="m in monthSpans"
             :key="m.monthKey"
             :colspan="m.count"
+            data-testid="month-header"
+            :title="m.title || undefined"
             class="bg-base-200 px-2 py-1 text-left font-bold whitespace-nowrap border-l border-base-300"
           >
             {{ m.monthLabel }}
@@ -23,7 +25,7 @@
             :colspan="w.count"
             class="bg-base-100 px-1 text-center text-xs font-semibold border-l border-base-300 whitespace-nowrap"
           >
-            v.{{ w.isoWeek }}
+            <span class="week-prefix">v.</span>{{ w.isoWeek }}
           </th>
         </tr>
         <!-- Rad 3: datum + veckodag -->
@@ -78,7 +80,7 @@
 
 <script setup>
 import { computed } from 'vue';
-import { generateColumns } from '../lib/dates.js';
+import { generateColumns, generateDayColumns } from '../lib/dates.js';
 import { groupPersons } from '../lib/grouping.js';
 import { holidayMap } from '../lib/holidays.js';
 import { vacationForCell } from '../lib/vacationLookup.js';
@@ -88,8 +90,12 @@ const props = defineProps({
   persons: { type: Array, required: true },
   vacations: { type: Array, required: true },
   holidays: { type: Array, default: () => [] },
-  fromMonth: { type: String, required: true },
-  toMonth: { type: String, required: true },
+  fromMonth: { type: String, default: '' },
+  toMonth: { type: String, default: '' },
+  // Exakt datumintervall (ISO). När båda är satta går de före fromMonth/toMonth
+  // och rutnätet visar precis de dagarna, utan utfyllnad till hela veckor.
+  fromDate: { type: String, default: '' },
+  toDate: { type: String, default: '' },
   groupFilterId: { type: [String, null], default: 'all' },
   // Om personens rad får skrivas: en tom dag lägger då till semester och en
   // semestercell öppnar den. Rättighetsregeln ägs av föräldern; rutnätet
@@ -99,11 +105,19 @@ const props = defineProps({
 
 const emit = defineEmits(['edit-vacation', 'add-vacation']);
 
+// Varje dagkolumn är w-8 (2 rem). Ett spann på färre än 4 kolumner (8 rem) är för
+// smalt för "DECEMBER 2026", som annars tvingar kolumnerna bredare; då visas
+// förkortningen ("DEC") och det fulla namnet ligger som title.
+const SHORT_MONTH_BELOW = 4;
+
 // Helgdagsnamnet läggs på kolumnerna här i stället för i dates.js, som
 // förblir ren kalenderlogik utan kännedom om helgdagar.
 const columns = computed(() => {
   const names = holidayMap(props.holidays);
-  return generateColumns(props.fromMonth, props.toMonth).map((col) => ({
+  const base = props.fromDate && props.toDate
+    ? generateDayColumns(props.fromDate, props.toDate)
+    : generateColumns(props.fromMonth, props.toMonth);
+  return base.map((col) => ({
     ...col,
     holidayName: names.get(col.iso) ?? null,
   }));
@@ -134,8 +148,21 @@ const monthSpans = computed(() => {
       spans.push({
         monthKey,
         monthLabel: col.inSelectedMonths ? col.monthLabel : '',
+        monthShort: col.monthShort,
+        fullLabel: col.monthLabel,
         count: 1,
       });
+    }
+  }
+  // Ett spann på färre än SHORT_MONTH_BELOW kolumner får trebokstavsförkortningen
+  // som rubrik och det fulla namnet som title. Utfyllnadsspann förblir tomma.
+  for (const span of spans) {
+    const isSelected = !span.monthKey.startsWith('pad-');
+    if (isSelected && span.count < SHORT_MONTH_BELOW) {
+      span.title = span.fullLabel;
+      span.monthLabel = span.monthShort;
+    } else {
+      span.title = '';
     }
   }
   return spans;

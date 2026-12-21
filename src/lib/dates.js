@@ -65,8 +65,15 @@ const MONTH_NAMES = [
   'JANUARI', 'FEBRUARI', 'MARS', 'APRIL', 'MAJ', 'JUNI',
   'JULI', 'AUGUSTI', 'SEPTEMBER', 'OKTOBER', 'NOVEMBER', 'DECEMBER',
 ];
+const MONTH_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAJ', 'JUN', 'JUL', 'AUG', 'SEP', 'OKT', 'NOV', 'DEC'];
 
-function toIso(date) {
+// Lokal midnatt för ett ISO-datum, så att datumet inte glider en dag i någon tidszon.
+export function fromIso(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+export function toIso(date) {
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, '0');
   const d = String(date.getDate()).padStart(2, '0');
@@ -95,27 +102,44 @@ export function weekAlignedRange(fromMonth, toMonth) {
   return { from: toIso(start), to: toIso(end) };
 }
 
+// Bygger kolumnobjektet för en dag. inSelectedMonths är false för
+// utfyllnadsdagar före/efter de valda månaderna, som bara visas för att fylla veckor.
+function makeColumn(date, inSelectedMonths) {
+  const weekdayIndex = weekdayIndexOf(date);
+  return {
+    inSelectedMonths,
+    iso: toIso(date),
+    day: date.getDate(),
+    weekdayLabel: WEEKDAY_LABELS[weekdayIndex],
+    weekdayIndex,
+    isWeekend: weekdayIndex >= 5,
+    isoWeek: isoWeekNumber(date),
+    isoWeekYear: isoWeekYear(date),
+    monthKey: `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`,
+    monthShort: MONTH_SHORT[date.getMonth()],
+    monthLabel: `${MONTH_NAMES[date.getMonth()]} ${date.getFullYear()}`,
+  };
+}
+
 export function generateColumns(fromMonth, toMonth) {
   const { start, end } = weekAlignedDates(fromMonth, toMonth);
   const first = monthIndex(fromMonth);
   const last = monthIndex(toMonth);
   const columns = [];
   for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-    const weekdayIndex = weekdayIndexOf(d);
     const index = d.getFullYear() * 12 + d.getMonth();
-    columns.push({
-      // Utfyllnadsdagar före/efter de valda månaderna, för att visa hela veckor.
-      inSelectedMonths: index >= first && index <= last,
-      iso: toIso(d),
-      day: d.getDate(),
-      weekdayLabel: WEEKDAY_LABELS[weekdayIndex],
-      weekdayIndex,
-      isWeekend: weekdayIndex >= 5,
-      isoWeek: isoWeekNumber(d),
-      isoWeekYear: isoWeekYear(d),
-      monthKey: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`,
-      monthLabel: `${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`,
-    });
+    columns.push(makeColumn(d, index >= first && index <= last));
+  }
+  return columns;
+}
+
+// En kolumn per dag från from till to (ISO-datum) inklusive, utan utfyllnad till
+// hela veckor. Alla kolumner räknas som valda.
+export function generateDayColumns(from, to) {
+  const end = fromIso(to);
+  const columns = [];
+  for (let d = fromIso(from); d <= end; d.setDate(d.getDate() + 1)) {
+    columns.push(makeColumn(d, true));
   }
   return columns;
 }

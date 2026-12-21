@@ -9,3 +9,4 @@ dist/
 /config.php
 vendor/
 .phpunit.result.cache
+.superpowers/
