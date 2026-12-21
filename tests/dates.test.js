@@ -109,7 +109,7 @@ describe('generateDayColumns', () => {
   });
   it('ger förkortat månadsnamn', () => {
     const [col] = generateDayColumns('2026-12-31', '2026-12-31');
-    expect(col.monthShort).toBe('DEC');
+    expect(col.monthShort).toBe('dec');
     expect(col.monthLabel).toBe('DECEMBER 2026');
   });
 });

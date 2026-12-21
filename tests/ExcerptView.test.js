@@ -13,10 +13,10 @@ beforeEach(() => {
 });
 
 describe('ExcerptView', () => {
-  it('visar rubrik och sätter document.title', () => {
+  it('visar ingen rubrik men sätter document.title', () => {
     const w = mount(ExcerptView, { props: { excerpt, groups, persons: [], vacations: [], locale: 'sv-SE' } });
     expect(document.title).toBe('Semester 2026-12-20 – 2027-01-06 · Utveckling');
-    expect(w.find('h1').text()).toBe('Semester 2026-12-20 – 2027-01-06 · Utveckling');
+    expect(w.find('h1').exists()).toBe(false);
   });
   it('skickar gruppens faktiska id till rutnätet', () => {
     const w = mount(ExcerptView, { props: { excerpt, groups, persons: [], vacations: [], locale: 'sv-SE' } });
@@ -24,7 +24,7 @@ describe('ExcerptView', () => {
   });
   it('okänd grupp blir Alla grupper', () => {
     const w = mount(ExcerptView, { props: { excerpt: { ...excerpt, groupId: '99' }, groups, persons: [], vacations: [], locale: 'sv-SE' } });
-    expect(w.find('h1').text()).toContain('Alla grupper');
+    expect(document.title).toContain('Alla grupper');
     expect(w.findComponent(CalendarGrid).props('groupFilterId')).toBe('all');
   });
   it('skickar exakt intervall till rutnätet', () => {
@@ -32,6 +32,10 @@ describe('ExcerptView', () => {
     const grid = w.findComponent(CalendarGrid);
     expect(grid.props('fromDate')).toBe(excerpt.from);
     expect(grid.props('toDate')).toBe(excerpt.to);
+  });
+  it('ber rutnätet förkorta månadsrubrikerna', () => {
+    const w = mount(ExcerptView, { props: { excerpt, groups, persons: [], vacations: [], locale: 'sv-SE' } });
+    expect(w.findComponent(CalendarGrid).props('shortMonths')).toBe(true);
   });
   it('öppnar aldrig utskriftsdialogen själv', async () => {
     mount(ExcerptView, { props: { excerpt, groups, persons: [], vacations: [] } });

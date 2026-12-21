@@ -97,6 +97,9 @@ const props = defineProps({
   fromDate: { type: String, default: '' },
   toDate: { type: String, default: '' },
   groupFilterId: { type: [String, null], default: 'all' },
+  // Utdraget visar alla månadsrubriker förkortade och utan årtal ("dec", "jan");
+  // det fulla namnet med årtal ligger som title. Huvudkalendern visar fulla namn.
+  shortMonths: { type: Boolean, default: false },
   // Om personens rad får skrivas: en tom dag lägger då till semester och en
   // semestercell öppnar den. Rättighetsregeln ägs av föräldern; rutnätet
   // bara frågar, och visar pekarmarkör bara där ett klick gör något.
@@ -104,11 +107,6 @@ const props = defineProps({
 });
 
 const emit = defineEmits(['edit-vacation', 'add-vacation']);
-
-// Varje dagkolumn är w-8 (2 rem). Ett spann på färre än 4 kolumner (8 rem) är för
-// smalt för "DECEMBER 2026", som annars tvingar kolumnerna bredare; då visas
-// förkortningen ("DEC") och det fulla namnet ligger som title.
-const SHORT_MONTH_BELOW = 4;
 
 // Helgdagsnamnet läggs på kolumnerna här i stället för i dates.js, som
 // förblir ren kalenderlogik utan kännedom om helgdagar.
@@ -154,11 +152,11 @@ const monthSpans = computed(() => {
       });
     }
   }
-  // Ett spann på färre än SHORT_MONTH_BELOW kolumner får trebokstavsförkortningen
-  // som rubrik och det fulla namnet som title. Utfyllnadsspann förblir tomma.
+  // Med shortMonths får varje valt spann förkortningen som rubrik och det fulla
+  // namnet som title. Utfyllnadsspann förblir tomma.
   for (const span of spans) {
     const isSelected = !span.monthKey.startsWith('pad-');
-    if (isSelected && span.count < SHORT_MONTH_BELOW) {
+    if (isSelected && props.shortMonths) {
       span.title = span.fullLabel;
       span.monthLabel = span.monthShort;
     } else {

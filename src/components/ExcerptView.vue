@@ -3,7 +3,6 @@
     <p v-if="!excerpt">Ogiltig period för utdrag.</p>
     <p v-else-if="error" role="alert">{{ error }}</p>
     <template v-else>
-      <h1 class="text-lg font-bold mb-2">{{ title }}</h1>
       <CalendarGrid
         :groups="groups"
         :persons="persons"
@@ -12,6 +11,7 @@
         :from-date="excerpt.from"
         :to-date="excerpt.to"
         :group-filter-id="groupFilterId"
+        short-months
       />
     </template>
   </div>
@@ -48,8 +48,9 @@ const title = computed(() => {
   return `Semester ${formatDate(from, props.locale)} – ${formatDate(to, props.locale)} · ${groupName}`;
 });
 
-// Rubriken blir filnamn när utdraget sparas som PDF. Utskriften startar
-// användaren själv (Ctrl+P); fliken öppnar ingen utskriftsdialog.
+// Titeln i fliken blir filnamn när utdraget sparas som PDF; den syns inte på
+// sidan. Utskriften startar användaren själv (Ctrl+P); fliken öppnar ingen
+// utskriftsdialog.
 watchEffect(() => {
   if (props.excerpt) document.title = title.value;
 });
