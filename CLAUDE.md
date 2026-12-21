@@ -96,6 +96,8 @@ en katalog för statiska Vite-tillgångar.
   `src/lib/excerpt.js`) är ett uttalat undantag från hela månader och
   ISO-veckoutfyllnad: exakt `from`–`to`, högst 92 dagar inklusive. Intervallet
   sparas inte (`calendarRange` rörs aldrig) och gäller bara utdragsfliken.
+  Utdraget har ingen egen rubrik, och alla månadsrubriker är förkortade och
+  utan årtal (`dec`, `jan`; det fulla namnet ligger som `title`).
 - Personer grupperas under grupp-header-rader. Personer utan `groupId` hamnar i en
   **syntetisk "Ogrupperade"-grupp** som alltid visas sist.
 - Helger (lör/sön) får egen bakgrundsfärg på hela kolumnen.

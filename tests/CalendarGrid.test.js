@@ -162,7 +162,7 @@ describe('CalendarGrid', () => {
 
 describe('CalendarGrid med exakt intervall', () => {
   const exact = () => mount(CalendarGrid, {
-    props: { groups, persons, vacations: [], fromDate: '2026-12-31', toDate: '2027-01-06' },
+    props: { groups, persons, vacations: [], fromDate: '2026-12-31', toDate: '2027-01-06', shortMonths: true },
   });
   it('börjar och slutar på valda datum utan nedtonade kolumner', () => {
     const headers = exact().findAll('[data-testid="day-header"]');
@@ -171,11 +171,17 @@ describe('CalendarGrid med exakt intervall', () => {
     expect(headers.at(-1).attributes('data-date')).toBe('2027-01-06');
     expect(headers.some((h) => h.classes().includes('opacity-60'))).toBe(false);
   });
-  it('förkortar en månad med färre än 4 kolumner och lägger fulla namnet som title', () => {
+  it('förkortar alla månadsrubriker utan årtal och lägger fulla namnet som title', () => {
     const months = exact().findAll('[data-testid="month-header"]');
-    expect(months[0].text()).toBe('DEC');
+    expect(months.map((m) => m.text())).toEqual(['dec', 'jan']);
     expect(months[0].attributes('title')).toBe('DECEMBER 2026');
-    expect(months[1].text()).toBe('JANUARI 2027');
+    expect(months[1].attributes('title')).toBe('JANUARI 2027');
+  });
+  it('förkortar även en lång månad', () => {
+    const w = mount(CalendarGrid, {
+      props: { groups, persons, vacations: [], fromDate: '2026-12-01', toDate: '2026-12-31', shortMonths: true },
+    });
+    expect(w.find('[data-testid="month-header"]').text()).toBe('dec');
   });
   it('har inga klickbara celler utan canAddFor', () => {
     expect(exact().find('td.cursor-pointer').exists()).toBe(false);
